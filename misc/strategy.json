@@ -1,0 +1,19 @@
+{
+  "signal": "BUY",
+
+  "prob": 0.50,
+
+  "hours": [6,7,8,18,19,21],
+
+  "days": [5,6],
+
+  "min_confidence": 0.03,
+
+  "max_volatility": 0.003,
+
+  "max_loss_streak": 3,
+
+  "dd_threshold": -0.20,
+
+  "recovery_threshold": -0.05
+}
