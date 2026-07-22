@@ -1,9 +1,18 @@
+#ai_performance_analyzer.py
 import sqlite3
 import pandas as pd
 import json
+import os
+from database.config import PREDICTION_DB
 
-DB_PATH = "prediction.db"
-
+DB_PATH = PREDICTION_DB
+ANALYSIS_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "prediction_analysis.json"
+    )
+)
 # =========================================
 # 読み込み
 # =========================================
@@ -50,20 +59,44 @@ def analyze(df):
     print("方向正解率:", round(accuracy, 3))
 
     print("平均誤差:", round(avg_error, 2))
+    if "time" in df.columns:
 
+        df["time"] = pd.to_datetime(df["time"])
+
+        df["weekday"] = df["time"].dt.day_name()
+
+        print("\n===== WEEKDAY =====")
+
+        print(
+
+            df.groupby("weekday")["direction_ok"].mean()
+
+        )
+    if "time" in df.columns:
+
+        df["time"]=pd.to_datetime(df["time"])
+
+        df["hour"]=df["time"].dt.hour
+
+        print()
+
+        print("===== HOUR =====")
+
+        print(
+            df.groupby("hour")["direction_ok"].mean()
+        )
     # =========================================
     # confidence分析
     # =========================================
     print("\n===== confidence =====")
 
     high_conf = df[
-        df["confidence"] >= 0.1
+        df["confidence"] >= 0.10
     ]
 
     low_conf = df[
-        df["confidence"] < 0.1
+        df["confidence"] < 0.10
     ]
-
     if len(high_conf) > 0:
 
         print(
@@ -83,7 +116,9 @@ def analyze(df):
                 3
             )
         )
+    print()
 
+    print(df["error"].describe())
     # =========================================
     # 誤差ランキング
     # =========================================
@@ -117,11 +152,25 @@ def analyze(df):
         "accuracy": float(accuracy),
 
         "avg_error": float(avg_error),
+
+        "high_confidence_accuracy": float(
+            high_conf["direction_ok"].mean()
+        ) if len(high_conf)>0 else None,
+
+        "low_confidence_accuracy": float(
+            low_conf["direction_ok"].mean()
+        ) if len(low_conf)>0 else None,
+
+        "max_error": float(df["error"].max()),
+
+        "min_error": float(df["error"].min())
+
     }
 
     with open(
-        "prediction_analysis.json",
-        "w"
+        ANALYSIS_PATH,
+        "w",
+        encoding="utf-8"
     ) as f:
 
         json.dump(
@@ -133,7 +182,17 @@ def analyze(df):
     print(
         "\n✅ prediction_analysis.json 保存"
     )
+    print()
 
+    print("="*70)
+
+    print("Prediction Analyzer Complete")
+
+    print("="*70)
+
+    print("Rows :",len(df))
+
+    print("Accuracy :",round(accuracy,3))
 # =========================================
 # 実行
 # =========================================

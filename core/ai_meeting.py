@@ -6,7 +6,8 @@ def ai_meeting(
     expectation,
     regime,
     whale,
-    risk
+    risk,
+    balance
 
 ):
 
@@ -95,7 +96,7 @@ def ai_meeting(
     # =========================
     # Risk
     # =========================
-    if not risk.can_trade():
+    if not risk.can_trade(balance):
 
         votes.append("RISK STOP")
 
@@ -103,11 +104,11 @@ def ai_meeting(
 
         return {
 
-            "signal":"WAIT",
+            "signal": "WAIT",
 
-            "score":score,
+            "score": score,
 
-            "reason":votes
+            "reason": votes
 
         }
 
@@ -134,10 +135,10 @@ def ai_meeting(
 
     return {
 
-        "signal":signal,
+        "signal": signal,
 
-        "score":score,
+        "score": score,
 
-        "reason":votes
+        "reason": votes
 
     }

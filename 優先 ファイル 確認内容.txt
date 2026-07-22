@@ -1,0 +1,31 @@
+優先	ファイル	確認内容
+⭐⭐⭐⭐⭐	core/entry_engine.py	エントリー条件・重複注文・価格取得
+⭐⭐⭐⭐⭐	core/exit_engine.py	TP・SL・トレーリング・利益確定
+⭐⭐⭐⭐⭐	ai/ai.py	AI入力・予測・モデル読み込み
+⭐⭐⭐⭐⭐	indicators/feature_factory.py	特徴量が全部正常に作られているか
+⭐⭐⭐⭐	database/data.py	市場データ取得・DB保存
+⭐⭐⭐⭐	database/market_memory.py	Memory保存・検索ロジック
+⭐⭐⭐⭐	research/expectation_engine.py	DNA→期待値計算
+⭐⭐⭐⭐	research/edge_registry.py	勝ちパターン登録
+⭐⭐⭐⭐	research/failure_museum.py	負けパターン登録
+⭐⭐⭐	core/market_dna.py	DNA生成が適切か
+⭐⭐⭐	research/pattern_discovery.py	新パターン発見
+
+
+⭐⭐⭐	research/hypothesis_engine.py	仮説生成
+優先	ファイル	確認内容
+⭐⭐⭐⭐⭐	core/entry_engine.py	エントリー条件・重複注文・価格取得
+⭐⭐⭐⭐⭐	core/exit_engine.py	TP・SL・トレーリング・利益確定
+⭐⭐⭐⭐⭐	ai/ai.py	AI入力・予測・モデル読み込み
+⭐⭐⭐⭐⭐	indicators/feature_factory.py	特徴量が全部正常に作られているか
+⭐⭐⭐⭐	database/data.py	市場データ取得・DB保存
+⭐⭐⭐⭐	database/market_memory.py	Memory保存・検索ロジック
+⭐⭐⭐⭐	research/expectation_engine.py	DNA→期待値計算
+⭐⭐⭐⭐	research/edge_registry.py	勝ちパターン登録
+⭐⭐⭐⭐	research/failure_museum.py	負けパターン登録
+⭐⭐⭐	core/market_dna.py	DNA生成が適切か
+⭐⭐⭐	research/pattern_discovery.py	新パターン発見
+⭐⭐⭐	research/hypothesis_engine.py	仮説生成
+
+＃構図どうりにかけてるか詳しく見てくれ直すとこがあったらコピペ出来るようにしてくれ、強化案、フォルダ分け、デバックあったら教えてくれ
+PROJECT_MANUAL.md

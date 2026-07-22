@@ -13,8 +13,7 @@ DB = os.path.join(
     "market_dna.db"
 )
 
-
-def research():
+def research_dna():
 
     conn = sqlite3.connect(DB)
 
@@ -134,4 +133,4 @@ def research():
 
 if __name__ == "__main__":
 
-    research()
+    research_dna()

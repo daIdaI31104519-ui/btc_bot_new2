@@ -136,7 +136,23 @@ def create_edge_registry():
         print()
 
         print(e)
+# =========================================
+# Edge Score
+# =========================================
+def get_edge_score(dna):
 
+    score = 0
+
+    # ここは今後DBから取得
+    if dna.get("trend") == "bull":
+
+        score += 1
+
+    elif dna.get("trend") == "bear":
+
+        score -= 1
+
+    return score
 
 if __name__ == "__main__":
 

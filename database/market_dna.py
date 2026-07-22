@@ -1,10 +1,9 @@
 import sqlite3
 import os
 
-DB_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "market_dna.db"
-)
+from database.config import MARKET_MEMORY_DB
+
+DB_PATH = MARKET_MEMORY_DB
 
 
 def save_market_dna(dna, pnl, signal):

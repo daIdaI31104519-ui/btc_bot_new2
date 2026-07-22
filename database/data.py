@@ -4,15 +4,9 @@ import pandas as pd
 import sqlite3
 import os
 import time
-DB_PATH = "market.db"
-# =========================
-# DB
-# =========================
-DB_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "market.db"
-)
-conn = sqlite3.connect(DB_PATH)
+from database.config import MARKET_DB
+
+DB_PATH = MARKET_DB
 # =========================
 # 安全API
 # =========================

@@ -2,11 +2,13 @@
 import sqlite3
 import pandas as pd
 import os
-
+import uuid
+import datetime
+from database.config import TRADES_DB
 # =========================================
 # DB
 # =========================================
-DB_PATH = os.path.join(os.path.dirname(__file__), "trades.db")
+DB_PATH = TRADES_DB
 
 
 # =========================================
@@ -22,10 +24,17 @@ def get_conn():
 # 保存
 # =========================================
 def save_trade(
+
     market,
+
+    dna,
+
     features,
+
     prob,
+
     signal,
+
     pnl,
     reason="",
     exit_reason="",
@@ -33,6 +42,10 @@ def save_trade(
     trade_type="demo",
 ):
     row = {
+        "dna": str(dna),
+        
+        "trade_id": str(uuid.uuid4()),
+        "saved_at": datetime.datetime.now().isoformat(),
         # =========================================
         # 基本
         # =========================================
@@ -51,6 +64,33 @@ def save_trade(
         # =========================================
         "reason": str(reason),
         "exit_reason": str(exit_reason),
+        "expectation": str(
+            features.get(
+                "expectation",
+                ""
+            )
+        ),  
+        "meeting": str(
+            features.get(
+                "meeting",
+                ""
+            )
+        ),       
+        "regime": str(
+            features.get(
+                "regime",
+                ""
+            )
+        ),
+        "whale": str(
+            features.get(
+                "whale_signal",
+                ""
+            )
+        ),
+        "bot_version": "3.0",
+
+
         # =========================================
         # 種類
         # =========================================
@@ -75,7 +115,20 @@ def save_trade(
 
     try:
         print("\n===== SAVE DEBUG =====")
+        print()
+
+        print("="*70)
+
+        print("LOGGER SAVE")
+
+        print("="*70)
+        for k,v in row.items():
+
+            print(k,":",v)        
         print(
+        
+
+            
             "time:", market["time"],
             "signal:", signal,
             "prob:", prob,
@@ -87,6 +140,7 @@ def save_trade(
             if_exists="append",
             index=False
         )
+        
 
         cursor = conn.cursor()
 
@@ -108,6 +162,9 @@ def save_trade(
     except Exception as e:
 
         print("❌ save error:", e)
+    finally:
+
+        conn.close()
 # =========================================
 # 旧互換
 # =========================================

@@ -1,4 +1,12 @@
 #bot.py
+# =====================================
+# Demo設定
+# =====================================
+POSITION_SIZE = 0.01
+
+FEE = 0.0004
+
+SLIPPAGE = 0.0002
 import warnings
 from database.market_memory import save_market_memory
 warnings.filterwarnings(
@@ -27,6 +35,13 @@ from collectors.whale_tracker import detect_whale
 from core.market_analyzer import analyze_market
 from research.expectation_engine import calculate_expectation
 from core.market_dna import create_market_dna
+from research.edge_registry import get_edge_score
+from research.failure_museum import get_failure_score
+from database.market_memory import get_memory_score
+from research.pattern_discovery import discover_patterns
+from research.dna_research import research_dna
+from research.hypothesis_engine import generate_hypotheses
+#from research.self_evolution import self_evolution
 # =========================================
 # ニュース取得
 # =========================================
@@ -108,7 +123,16 @@ def get_orderbook_imbalance():
 # =========================================
 load_model()
 
-with open("strategy.json") as f:
+import os
+
+BASE_DIR = os.path.dirname(os.path.dirname(__file__))
+
+STRATEGY_PATH = os.path.join(
+    BASE_DIR,
+    "strategy.json"
+)
+
+with open(STRATEGY_PATH, "r", encoding="utf-8") as f:
     strategy = json.load(f)
 
 print("📦 strategy:", strategy)
@@ -212,36 +236,35 @@ while True:
             # Market DNA
             # =========================
             dna = create_market_dna(features)
+            # =====================================
+            # Research Score
+            # =====================================
 
+            features["edge_score"] = get_edge_score(dna)
+
+            features["failure_score"] = get_failure_score(dna)
+
+            features["memory_score"] = get_memory_score(dna)
             # =========================
             # Expectation Engine
             # =========================
+        
+
+            # Expectation
             expectation = calculate_expectation(dna)
-            
+            features["expectation"] = expectation
 
-            save_market_memory(
 
-                market=market,
 
-                dna=dna,
 
-                features=features,
-
-                expectation=expectation,
-
-                ai_prob=prob,
-
-                signal="WAIT"
-
-            )
             print("\n===== EXPECTATION =====")
             print(expectation)
+           
 
             # =========================
             # AI
             # =========================
-            prob = predict(features)
-            
+
         except Exception as e:
 
             print("❌ BOT ERROR:", e)
@@ -260,73 +283,68 @@ while True:
         # =========================================
         try:
 
+            # AI予測
             prob = predict(features)
+
+            # 信頼度
+            confidence = abs(prob - 0.5)
+            confidence = min(confidence, 0.5)
+
+            # 市場状態
+            regime = detect_regime(features)
+
+            features["regime"] = regime
+
+            # クジラ検知
+            whale = detect_whale(features)
+
+            features["whale_signal"] = whale
+
+            print("🐋 whale:", whale)
+            print("📊 regime:", regime)
+
+             # AI会議
             meeting = ai_meeting(
-
                 ai_prob=prob,
-
                 expectation=expectation,
-
                 regime=regime,
-
                 whale=whale,
-
-                risk=risk
-
+                risk=risk,
+                balance=balance
             )
 
+            features["meeting"] = meeting
+            print("\n===== AI MEETING =====")
             print(meeting)
+
             print(
                 "MODEL INPUT",
                 "trend:", features.get("trend_direction"),
                 "strength:", round(
-                    features.get("trend_strength", 0),
-                    4
+                    features.get("trend_strength", 0), 4
                 ),
                 "ema_diff:", round(
-                    features.get("price_ema50_diff", 0),
-                    4
+                    features.get("price_ema50_diff", 0), 4
                 ),
                 "atr_ratio:", round(
-                    features.get("atr_ratio", 0),
-                    6
+                    features.get("atr_ratio", 0), 6
                 )
             )
 
-            confidence = abs(prob - 0.5)
-            print("\n===== MARKET DEBUG =====")
-
-            print(
-                "Price:", market["close"],
-                "Funding:", market["funding"],
-                "OI:", market["open_interest"],
-                "Fear:", market["fear_greed"],
-                "OrderBook:", market["orderbook_imbalance"]
-            )
         except Exception as e:
 
             print("❌ predict error:", e)
 
             time.sleep(5)
-            continue
 
+            continue
         # AI暴走防止
         if prob < 0 or prob > 1:
             prob = 0.5
 
-        confidence = abs(prob - 0.5)
-        confidence = min(confidence, 0.5)
-        regime = detect_regime(features)
 
-        features["regime"] = regime
 
-        whale = detect_whale(features)
 
-        features["whale_signal"] = whale
-
-        print("🐋 whale:", whale)
-
-        print("📊 regime:", regime)
         monitor.add_prob(prob)
         # =====================================
         # Expectation補正
@@ -343,29 +361,38 @@ while True:
         # =====================================
         # Signal
         # =====================================
-        if meeting["signal"] == "WAIT":
 
-            signal = None
+        if meeting["signal"] == "BUY":
 
-        elif meeting["signal"] == "BUY":
-
-            prob = min(prob + 0.05,1)
+            prob = min(prob + 0.05,1.0)
 
         elif meeting["signal"] == "SELL": 
 
-            prob = max(prob - 0.05,0)
+            prob = max(prob - 0.05,0.0)
         signal = generate_signal(
-            strategy=strategy,
-            prob=prob,
-            features=features,
-            regime=regime,
-            monitor=monitor,
-            risk=risk,
-            balance=balance,
-        )
 
+            strategy=strategy,
+
+            prob=prob,
+
+            features=features,
+
+            regime=regime,
+
+            whale=whale,
+
+            expectation=expectation,
+
+            monitor=monitor,
+
+            risk=risk,
+
+            balance=balance
+
+        )
+ 
         # ExpectationがWAITなら最終的に見送り
-        if expectation["signal"] == "WAIT":
+        if meeting["signal"] == "WAIT":
             signal = None
         print(
             "FEATURE DEBUG",
@@ -421,6 +448,7 @@ while True:
         # =========================================
         # EXIT
         # =========================================
+
         if position is not None:
 
             should_exit, pnl, exit_reason = execute_exit(
@@ -431,13 +459,15 @@ while True:
                 features=features,
                 confidence=confidence,
             )
-
+            pnl -= (FEE * 2)
+            pnl -= SLIPPAGE
             # =====================================
             # EXIT実行
             # =====================================
+
             if should_exit:
 
-                balance *= 1 + pnl * 0.01
+                balance *= 1 + pnl * POSITION_SIZE
 
                 print(
                     "💰 EXIT",
@@ -474,6 +504,7 @@ while True:
 
                 save_trade(
                     market=market,
+                    dna=dna,
                     features=features,
                     prob=prob,
                     signal=position,
@@ -506,6 +537,17 @@ while True:
                     pnl,
                     position
                 )
+                # =====================================
+                # Research
+                # =====================================
+
+                discover_patterns()
+
+                research_dna()
+
+                generate_hypotheses()
+
+               # self_evolution()
                 # risk更新
                 # =================================
                 risk.add_result(pnl)

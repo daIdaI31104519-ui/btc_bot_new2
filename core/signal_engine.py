@@ -1,5 +1,5 @@
 # =========================================
-# signal_engine.py
+# Signal Engine Ver3
 # =========================================
 
 def generate_signal(
@@ -8,208 +8,260 @@ def generate_signal(
     prob,
     features,
     regime,
+    whale,
+    expectation,
     monitor,
     risk,
     balance
 
 ):
 
-    signal = None
-
     # =====================================
-    # confidence
-    # =====================================
-    confidence = abs(prob - 0.5)
-
-    confidence = min(
-        confidence,
-        0.5
-    )
-
-    # =====================================
-    # AI Monitor 更新
+    # AI Monitor
     # =====================================
     monitor.add_prob(prob)
-
     monitor.debug()
 
-    # =====================================
-    # AI異常
-    # =====================================
     if monitor.is_stuck():
 
-        print("⚠️ AI stuck")
+        print("⚠️ AI STUCK")
 
         return None
 
-    if monitor.low_confidence():
+    # =====================================
+    # Risk
+    # =====================================
+    if not risk.can_trade(balance):
 
-        print("⚠️ low confidence")
+        print("⚠️ RISK STOP")
 
         return None
-    # =====================================
-    # risk
-    # =====================================
-    can_trade = risk.can_trade(balance)
 
-    print(
-        "RISK CHECK",
-        "can_trade:", can_trade
-    )
-
-    if not can_trade:
-
-        print("⚠️ risk stop")
-
-        return None
     # =====================================
-    # basic signal
-    # =====================================
-    # =====================================
-    # AI signal
+    # SCORE
     # =====================================
 
-    if prob > strategy["prob"]:
+    score = 0
+    reasons = []
+
+    # =====================================
+    # AI
+    # =====================================
+
+    if prob >= 0.70:
+
+        score += 4
+        reasons.append("AI STRONG BUY")
+
+    elif prob >= 0.60:
+
+        score += 2
+        reasons.append("AI BUY")
+
+    elif prob <= 0.30:
+
+        score -= 4
+        reasons.append("AI STRONG SELL")
+
+    elif prob <= 0.40:
+
+        score -= 2
+        reasons.append("AI SELL")
+
+    # =====================================
+    # Expectation
+    # =====================================
+
+    if expectation["signal"] == "BUY":
+
+        score += 5
+        reasons.append("EXPECT BUY")
+
+    elif expectation["signal"] == "SELL":
+
+        score -= 5
+        reasons.append("EXPECT SELL")
+
+    # =====================================
+    # Trend
+    # =====================================
+
+    trend = features.get("trend_direction", 0)
+
+    if trend == 1:
+
+        score += 2
+        reasons.append("UP TREND")
+
+    elif trend == -1:
+
+        score -= 2
+        reasons.append("DOWN TREND")
+
+    # =====================================
+    # Trend Acceleration
+    # =====================================
+
+    accel = features.get("trend_accel", 0)
+
+    if accel > 0:
+
+        score += 1
+        reasons.append("ACCEL UP")
+
+    elif accel < 0:
+
+        score -= 1
+        reasons.append("ACCEL DOWN")
+
+    # =====================================
+    # Regime
+    # =====================================
+
+    if regime == "bull":
+
+        score += 2
+        reasons.append("BULL")
+
+    elif regime == "bear":
+
+        score -= 2
+        reasons.append("BEAR")
+
+    # =====================================
+    # Whale
+    # =====================================
+
+    if whale == "new_longs":
+
+        score += 2
+        reasons.append("WHALE BUY")
+
+    elif whale == "new_shorts":
+
+        score -= 2
+        reasons.append("WHALE SELL")
+
+    # =====================================
+    # Fear
+    # =====================================
+
+    fear = features.get("fear_greed", 0.5)
+
+    if fear < 0.25:
+
+        score += 1
+        reasons.append("LOW FEAR")
+
+    elif fear > 0.80:
+
+        score -= 1
+        reasons.append("HIGH FEAR")
+
+    # =====================================
+    # Pattern
+    # =====================================
+
+    if features.get("bull_trap", 0):
+
+        score -= 3
+        reasons.append("BULL TRAP")
+
+    if features.get("bear_trap", 0):
+
+        score += 3
+        reasons.append("BEAR TRAP")
+
+    if features.get("fake_breakout", 0):
+
+        score -= 2
+        reasons.append("FAKE BREAKOUT")
+
+    # =====================================
+    # Edge Registry
+    # =====================================
+
+    edge = features.get("edge_score", 0)
+
+    score += edge
+
+    if edge > 0:
+
+        reasons.append("EDGE +")
+
+    elif edge < 0:
+
+        reasons.append("EDGE -")
+
+    # =====================================
+    # Failure Museum
+    # =====================================
+
+    failure = features.get("failure_score", 0)
+
+    score -= failure
+
+    if failure > 0:
+
+        reasons.append("FAILURE WARNING")
+
+    # =====================================
+    # Market Memory
+    # =====================================
+
+    memory = features.get("memory_score", 0)
+
+    score += memory
+
+    if memory > 0:
+
+        reasons.append("GOOD MEMORY")
+
+    elif memory < 0:
+
+        reasons.append("BAD MEMORY")
+
+    # =====================================
+    # Confidence Bonus
+    # =====================================
+
+    confidence = abs(prob - 0.5)
+
+    score += confidence * 5
+
+    # =====================================
+    # FINAL
+    # =====================================
+
+    signal = None
+
+    if score >= 6:
 
         signal = "BUY"
 
-    elif prob < (1 - strategy["prob"]):
+    elif score <= -6:
 
         signal = "SELL"
 
-    else:
-
-        signal = None
-    # =====================================
-    # confidence filter
-    # =====================================
-    if confidence < strategy.get(
-        "min_confidence",
-        0.05
-    ):
-
-        signal = None
-
-    # =====================================
-    # trend filter
-    # =====================================
-    trend = features.get(
-        "trend_direction",
-        0
-    )
-
-    trend_accel = features.get(
-        "trend_accel",
-        0
-    )
-
-    if signal == "BUY":
-
-        print(
-            "BUY CHECK",
-            "trend:", trend,
-            "trend_accel:", trend_accel
-        )
-
-        if trend != 1:
-
-            print("❌ BUY blocked by trend")
-
-            signal = None
-
-        if trend_accel < 0:
-
-            print("❌ BUY blocked by accel")
-
-            signal = None
-
-    if signal == "SELL":
-
-        print(
-            "SELL CHECK",
-            "trend:", trend,
-            "trend_accel:", trend_accel
-        )
-
-        if trend != -1:
-
-            print("❌ SELL blocked by trend")
-
-            signal = None
-
-        if trend_accel > 0:
-
-            print("❌ SELL blocked by accel")
-
-            signal = None
-
-
-
-    # =====================================
-    # regime filter
-    # =====================================
-    if regime == "volatile":
-
-        print("⚠️ volatile stop")
-
-        signal = None
-
-    # =====================================
-    # 危険pattern filter
-    # =====================================
-    if signal == "BUY":
-
-        if features.get("bull_trap", 0) == 1:
-
-            signal = None
-
-        if features.get("fake_breakout", 0) == 1:
-
-            signal = None
-
-    if signal == "SELL":
-
-        if features.get("bear_trap", 0) == 1:
-
-            print("❌ SELL blocked by bear_trap")
-
-            signal = None
-    print(
-        "SIGNAL DEBUG",
-        "prob:", round(prob, 3),
-        "confidence:", round(confidence, 3),
-        "signal:", signal
-    )
     # =====================================
     # DEBUG
     # =====================================
-    print("\n===== SIGNAL DEBUG =====")
-    print(
-        "prob:", round(prob, 3),
-        "confidence:", round(confidence, 3),
-        "trend:", trend,
-        "trend_accel:", trend_accel,
-        "signal:", signal
-    )    
-    print("\n===== SIGNAL INPUT =====")
-    print("strategy_prob      :", strategy["prob"])
-    print("min_confidence     :", strategy.get("min_confidence", 0.05))
-    print("regime             :", regime)
-    print("bull_trap          :", features.get("bull_trap", 0))
-    print("bear_trap          :", features.get("bear_trap", 0))
-    print("fake_breakout      :", features.get("fake_breakout", 0))
-    print("panic_sell         :", features.get("panic_sell", 0))
-    print("liquidity_sweep    :", features.get("liquidity_sweep", 0))
-    print("short_squeeze      :", features.get("short_squeeze", 0))
-    print("risk_balance       :", balance)
-    print("\n===== SIGNAL FILTER RESULT =====")
-    print("AI Prob         :", round(prob, 3))
-    print("Initial Signal  :", "BUY" if prob > strategy["prob"]
-        else "SELL" if prob < (1 - strategy["prob"]) else "NONE")
-    print("Trend           :", trend)
-    print("Trend Accel     :", trend_accel)
-    print("Final Signal    :", signal)
 
-    if signal is None:
-        print("Signal blocked by one or more filters.")
+    print()
+    print("=" * 70)
+    print("SIGNAL ENGINE VER3")
+    print("=" * 70)
+    print("AI Prob :", round(prob, 3))
+    print("Score   :", round(score, 2))
+    print("Signal  :", signal)
+    print()
+
+    print("Reasons")
+
+    for r in reasons:
+
+        print("-", r)
+
+    print("=" * 70)
+
     return signal

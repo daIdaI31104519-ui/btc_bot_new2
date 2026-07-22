@@ -1,26 +1,31 @@
+#trade_analyzer.py
 import sqlite3
 import pandas as pd
 import json
-
 import os
-
+#from database.config import ANALYSIS_DB
 DB_PATH = os.path.join(
     os.path.dirname(__file__),
     "analysis.db"
 )
-
+ANALYSIS_RESULT_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "analysis_result.json"
+    )
+)
 # =========================================
 # データ読み込み
 # =========================================
 def load_trades():
 
-    conn = sqlite3.sqlite3.connect(DB_PATH)
-
+    conn = sqlite3.connect(DB_PATH)
     df = pd.read_sql(
         "SELECT * FROM trades ORDER BY time ASC",
         conn
     )
-
+    
     conn.close()
 
     return df
@@ -73,7 +78,11 @@ def analyze(df):
             "SELL勝率:",
             round(sell_df["target"].mean(), 3)
         )
+    print()
 
+    print("最大利益:", round(df["pnl"].max(),5))
+
+    print("最大損失:", round(df["pnl"].min(),5))
     # =========================================
     # 時間分析
     # =========================================
@@ -127,7 +136,43 @@ def analyze(df):
             streak = 0
 
     print("最大連敗:", max_streak)
+    print("\n===== 最大連勝 =====")
 
+    win_streak = 0
+
+    max_win_streak = 0
+
+    for t in df["target"]:
+
+        if t == 1:
+
+            win_streak += 1
+
+            max_win_streak = max(
+                max_win_streak,
+                win_streak
+            )
+
+        else:
+
+            win_streak = 0
+
+    print("最大連勝:", max_win_streak)
+    print()
+
+    print("BUY平均PnL:",
+        round(
+            buy_df["pnl"].mean(),
+            5
+        )
+    )
+
+    print("SELL平均PnL:",
+        round(
+            sell_df["pnl"].mean(),
+            5
+        )
+    )
     # =========================================
     # volatility分析
     # =========================================
@@ -156,22 +201,66 @@ def analyze(df):
                 "高vol勝率:",
                 round(high_vol["target"].mean(), 3)
             )
+    # regime        
+   # if "regime" in df.columns:
+
+        #print()
+
+        #print("===== REGIME =====")
+
+        #print(
+
+            #df.groupby("regime")["target"].mean()
+
+        #)
+
+
+    # =========================================
+    # Profit Factor
+    # =========================================
+    print("\n===== Profit Factor =====")
+
+    win_pnl = df[df["pnl"] > 0]["pnl"].sum()
+
+    loss_pnl = abs(
+        df[df["pnl"] < 0]["pnl"].sum()
+    )
+    pf = None
+
+    if loss_pnl > 0:
+
+        pf = win_pnl / loss_pnl
+
+        print("PF:", round(pf,3))
+
 
     # =========================================
     # AI反省保存
     # =========================================
     result = {
-
         "total_trades": int(len(df)),
-
         "winrate": float(winrate),
-
         "avg_pnl": float(avg_pnl),
 
-        "max_loss_streak": int(max_streak),
-    }
+        "buy_winrate": float(buy_df["target"].mean()) if len(buy_df) else None,
+        "sell_winrate": float(sell_df["target"].mean()) if len(sell_df) else None,
 
-    with open("analysis_result.json", "w") as f:
+        "buy_avg_pnl": float(buy_df["pnl"].mean()) if len(buy_df) else None,
+        "sell_avg_pnl": float(sell_df["pnl"].mean()) if len(sell_df) else None,
+
+        "profit_factor": float(pf) if pf is not None else None,
+
+        "max_loss_streak": int(max_streak),
+        "max_win_streak": int(max_win_streak),
+
+        "max_profit": float(df["pnl"].max()),
+        "max_loss": float(df["pnl"].min())
+    }
+    with open(
+        ANALYSIS_RESULT_PATH,
+        "w",
+        encoding="utf-8"
+    ) as f:
 
         json.dump(
             result,
@@ -180,7 +269,17 @@ def analyze(df):
         )
 
     print("\n✅ analysis_result.json 保存")
+    print()
 
+    print("="*60)
+
+    print("Trade Analyzer Complete")
+
+    print("="*60)
+
+    print("Trades :", len(df))
+
+    print("Winrate:", round(winrate,3))
 # =========================================
 # 実行
 # =========================================

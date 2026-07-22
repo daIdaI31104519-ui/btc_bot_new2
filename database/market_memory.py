@@ -1,12 +1,9 @@
 import sqlite3
 import json
 import os
+from database.config import MARKET_MEMORY_DB
 
-DB_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "market_memory.db"
-)
-
+DB_PATH = MARKET_MEMORY_DB
 
 def init_market_memory():
 
@@ -101,5 +98,13 @@ def save_market_memory(
 
     conn.close()
 
+# =========================================
+# Memory Score
+# =========================================
+def get_memory_score(dna):
 
+    score = 0
+
+    # 将来DB参照
+    return score
 init_market_memory()

@@ -1,9 +1,32 @@
+#ai.py
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 import joblib
 import os
+MODEL_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "model.pkl"
+    )
+)
 
+SCALER_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "scaler.pkl"
+    )
+)
+
+TRAIN_DATA_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "train_data.csv"
+    )
+)
 # =========================
 # 特徴量
 # =========================
@@ -73,19 +96,20 @@ def load_model():
 
     try:
 
-        if not os.path.exists("model.pkl"):
+        if not os.path.exists(MODEL_PATH):
             print("⚠️ model.pklなし")
             return False
 
-        if not os.path.exists("scaler.pkl"):
+        if not os.path.exists(SCALER_PATH):
             print("⚠️ scaler.pklなし")
             return False
 
-        model = joblib.load("model.pkl")
-        scaler = joblib.load("scaler.pkl")
+        model = joblib.load(MODEL_PATH)
+        scaler = joblib.load(SCALER_PATH)
 
         print("✅ モデル読み込み完了")
-
+        print("Model :", MODEL_PATH)
+        print("Scaler:", SCALER_PATH)
         return True
 
     except Exception as e:
@@ -98,12 +122,13 @@ def train_model():
 
     global model, scaler
 
-    if not os.path.exists("train_data.csv"):
+    if not os.path.exists(TRAIN_DATA_PATH):
         print("❌ train_data.csvなし")
         return
 
-    df = pd.read_csv("train_data.csv")
+   
 
+    df = pd.read_csv(TRAIN_DATA_PATH)
 
     # =========================
     # ORDERBOOK DEBUG
@@ -155,7 +180,7 @@ def train_model():
     # =========================
     # trend_accel補完
     # =========================
-        df = pd.read_csv("train_data.csv")
+        df = pd.read_csv(TRAIN_DATA_PATH)
     # =========================
     # 使用特徴量
     # =========================
@@ -214,8 +239,8 @@ def train_model():
     # =========================
     # 保存
     # =========================
-    joblib.dump(model, "model.pkl")
-    joblib.dump(scaler, "scaler.pkl")
+    joblib.dump(model, MODEL_PATH)
+    joblib.dump(scaler, SCALER_PATH)
 
     # =========================
     # Feature Importance
@@ -236,8 +261,20 @@ def train_model():
     else:
         print(use_cols)
     print(importance.head(20))
-
+    FEATURE_PATH = os.path.abspath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "feature_importance.csv"
+        )
+    )
+    importance.to_csv(FEATURE_PATH, index=False)
     print("\n✅ AI学習完了")
+    score = model.score(X_scaled, y)
+
+    print()
+
+    print("Training Accuracy:", round(score,4))    
 # =========================
 # 予測
 # =========================
@@ -253,10 +290,7 @@ def predict(features):
 
     try:
 
-        df = pd.DataFrame([features])
 
-        # 欠損補完
-        predict_cols = USE_COLS.copy()
 
         df = pd.DataFrame([features])
 
@@ -266,9 +300,9 @@ def predict(features):
                 df[col] = 0
 
         df = df[USE_COLS].fillna(0)
-
-        print(df.columns.tolist())
-
+      
+        print(df.columns.tolist()) 
+      
         X = scaler.transform(df)
         print("\n===== PREDICT DEBUG =====")
 

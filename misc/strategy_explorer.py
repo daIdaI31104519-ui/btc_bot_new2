@@ -1,9 +1,13 @@
+#strategy_explorer.py
 import sqlite3
 import pandas as pd
 import random
 import json
-
-DB_PATH = "analysis.db"
+import os
+DB_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "analysis.db"
+)
 
 # =========================================
 # データ
@@ -148,11 +152,14 @@ if len(result_df) == 0:
 
     exit()
 
+result_df.to_csv(
+    "explorer_all_results.csv",
+    index=False
+)
 result_df = result_df.sort_values(
     "score",
     ascending=False
 )
-
 best = result_df.iloc[0]
 
 print("\n🏆 BEST STRATEGY")
@@ -181,12 +188,28 @@ best_strategy = {
             int(best["hour_start"]),
             int(best["hour_end"]) + 1
         )
-    )
+    ),
+
+    "score": float(best["score"]),
+
+    "trade_count": int(best["count"]),
+
+    "winrate": float(best["winrate"]),
+
+    "avg_pnl": float(best["avg_pnl"])
 }
 
+STRATEGY_PATH = os.path.abspath(
+    os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "explorer_strategy.json"
+    )
+)
 with open(
-    "explorer_strategy.json",
-    "w"
+    STRATEGY_PATH,
+    "w",
+    encoding="utf-8"
 ) as f:
 
     json.dump(
@@ -196,3 +219,12 @@ with open(
     )
 
 print("\n✅ explorer_strategy.json 保存")
+print()
+
+print("="*60)
+
+print("Strategy Explorer Complete")
+
+print("="*60)
+
+print(best_strategy)

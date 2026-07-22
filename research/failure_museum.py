@@ -154,7 +154,15 @@ def create_failure_museum():
 
         print(f)
 
+# =========================================
+# Failure Score
+# =========================================
+def get_failure_score(dna):
 
+    score = 0
+
+    # 将来DB参照
+    return score
 if __name__ == "__main__":
 
     create_failure_museum()
